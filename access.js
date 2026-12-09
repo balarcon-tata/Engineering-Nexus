@@ -112,6 +112,25 @@
       users.forEach(user=>{
         const row=document.createElement('article');row.className='user';
         row.innerHTML='<div class="details"><strong>'+esc(user.email)+'</strong><p>'+(user.role==='admin'?'Administrador':'Acceso a todos los balances')+'</p><span class="badge '+(!user.active?'inactive':'')+'">'+(user.active?'Autorizado':'Desactivado')+'</span></div>';
+        if(user.active){
+          const recover=document.createElement('button');
+          recover.type='button';
+          recover.className='secondary';
+          recover.textContent='Recuperar contraseña';
+          recover.setAttribute('aria-label','Recuperar contraseña de '+user.email);
+          recover.addEventListener('click',async()=>{
+            recover.disabled=true;
+            message('Solicitando enlace para '+user.email+'…');
+            try{
+              const {error}=await client.auth.resetPasswordForEmail(user.email,{redirectTo:ENTRY+'?setup=1'});
+              if(error)throw error;
+              message('Recuperación solicitada. Indícale a '+user.email+' que revise su bandeja de entrada y el correo no deseado.');
+            }catch(error){
+              message(error.status===429?'Se alcanzó el límite de envíos. Espera unos minutos antes de reintentar.':'No se pudo solicitar el enlace para '+user.email+'. Inténtalo nuevamente.');
+            }finally{recover.disabled=false;}
+          });
+          row.appendChild(recover);
+        }
         if(user.role!=='admin'){
           const button=document.createElement('button');button.className='secondary';button.textContent=user.active?'Desactivar':'Activar';
           button.addEventListener('click',async()=>{button.disabled=true;try{await api('set_active',{user_id:user.user_id,active:!user.active});await loadUsers();message(user.active?'Acceso desactivado.':'Acceso activado.');}catch(error){message(error.message);button.disabled=false;}});
