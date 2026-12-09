@@ -71,7 +71,7 @@
     root.classList.remove('nexus-integrated');
     selectedRouteVersion='';routeSimulation=false;
     member=null; currentView='login'; sequence++;
-    root.innerHTML='<section class="screen"><div class="card"><div class="brand">TATA · ENGINEERING NEXUS</div><h1>Acceso al portal</h1><p class="muted">Inicia sesión para abrir todos tus balances. Solo pueden entrar los correos autorizados por el administrador.</p><form id="login"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" id="enter">Iniciar sesión</button></form><p id="message" class="message" role="status"></p><button class="text-button" id="recover">Olvidé mi contraseña</button></div></section>';
+    root.innerHTML='<section class="screen"><div class="card"><div class="brand">TATA · ENGINEERING NEXUS</div><h1>Acceso al portal</h1><p class="muted">Inicia sesión para abrir todos tus balances. Solo pueden entrar los correos autorizados por el administrador.</p><form id="login"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" id="enter">Iniciar sesión</button></form><p id="message" class="message" role="status"></p><button class="text-button" id="recover">Olvidé mi contraseña</button> <button class="text-button" id="use-code">Ya tengo un código</button></div></section>';
     message(text);
     document.getElementById('login').addEventListener('submit',async e=>{
       e.preventDefault(); const button=document.getElementById('enter'); button.disabled=true; message('Verificando acceso…');
@@ -81,11 +81,33 @@
         await enter();
       }catch(error){message(error.message);}finally{if(button.isConnected)button.disabled=false;}
     });
+    document.getElementById('use-code').onclick=()=>showCode(document.getElementById('email').value.trim());
     document.getElementById('recover').addEventListener('click',async()=>{
       const input=document.getElementById('email');if(!input.reportValidity()||!input.value)return;
       const {error}=await client.auth.resetPasswordForEmail(input.value.trim(),{redirectTo:ENTRY+'?setup=1'});
+      if(!error)return showCode(input.value.trim());
       message(error?'No se pudo solicitar la recuperación. Inténtalo nuevamente.':'Si el correo puede recuperar su cuenta, recibirá las instrucciones por email.');
     });
+  }
+  function showCode(email){
+    currentView='recovery-code';
+    root.innerHTML='<section class="screen"><div class="card"><div class="brand">TATA · ENGINEERING NEXUS</div><h1>Recuperar contraseña</h1><p class="muted">Ingresa el código recibido en tu correo para elegir una nueva contraseña.</p><form id="verify-code"><label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label><label>Código de recuperación<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]+" required></label><button class="primary">Verificar código</button></form><p id="message" class="message" role="status"></p><button class="text-button" id="back-login">Volver al inicio de sesión</button></div></section>';
+    const form=document.getElementById('verify-code');
+    form.elements.email.value=email;
+    (email?form.elements.code:form.elements.email).focus();
+    document.getElementById('back-login').onclick=()=>showLogin();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const button=form.querySelector('button');
+      button.disabled=true;
+      try{
+        const {error}=await client.auth.verifyOtp({email:form.elements.email.value.trim(),token:form.elements.code.value.trim(),type:'recovery'});
+        if(error){message('No se pudo verificar el código. Revisa el correo y utiliza el código más reciente.');return;}
+        setup=true;
+        await enter();
+      }catch{message('No se pudo conectar. Inténtalo nuevamente.');}
+      finally{button.disabled=false;}
+    };
   }
   function bar() {
     return '<header class="topbar"><a href="'+HOME+'">Engineering Nexus</a>'+(member.role==='admin'?'<a href="'+ENTRY+'?view=users">Usuarios</a><a href="'+ENTRY+'?view=audit">Auditoría</a>':'')+'<span class="email">'+esc(member.email)+'</span><button id="logout" class="secondary">Salir</button></header>';
@@ -120,13 +142,13 @@
           recover.setAttribute('aria-label','Recuperar contraseña de '+user.email);
           recover.addEventListener('click',async()=>{
             recover.disabled=true;
-            message('Solicitando enlace para '+user.email+'…');
+            message('Solicitando recuperación para '+user.email+'…');
             try{
               const {error}=await client.auth.resetPasswordForEmail(user.email,{redirectTo:ENTRY+'?setup=1'});
               if(error)throw error;
               message('Recuperación solicitada. Indícale a '+user.email+' que revise su bandeja de entrada y el correo no deseado.');
             }catch(error){
-              message(error.status===429?'Se alcanzó el límite de envíos. Espera unos minutos antes de reintentar.':'No se pudo solicitar el enlace para '+user.email+'. Inténtalo nuevamente.');
+              message(error.status===429?'Se alcanzó el límite de envíos. Espera unos minutos antes de reintentar.':'No se pudo solicitar la recuperación para '+user.email+'. Inténtalo nuevamente.');
             }finally{recover.disabled=false;}
           });
           row.appendChild(recover);
@@ -295,7 +317,7 @@
   }
   client.auth.onAuthStateChange((event)=>{
     if(event==='SIGNED_OUT'&&currentView!=='login')setTimeout(()=>showLogin('Sesión cerrada.'),0);
-    if(event==='PASSWORD_RECOVERY'){setup=true;setTimeout(enter,0);}
+    if(event==='PASSWORD_RECOVERY'&&currentView!=='recovery-code'){setup=true;setTimeout(enter,0);}
   });
   window.addEventListener('storage',e=>{if(e.key===storageKey&&!e.newValue)showLogin('Sesión cerrada.');});
   window.addEventListener('focus',checkAccess);
