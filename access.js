@@ -62,7 +62,7 @@
     });
   }
   function bar() {
-    return '<header class="topbar"><a href="'+HOME+'">Engineering Nexus</a>'+(member.role==='admin'?'<a href="'+ENTRY+'?view=users">Usuarios</a>':'')+'<span class="email">'+esc(member.email)+'</span><button id="logout" class="secondary">Salir</button></header>';
+    return '<header class="topbar"><a href="'+HOME+'">Engineering Nexus</a>'+(member.role==='admin'?'<a href="'+ENTRY+'?view=users">Usuarios</a><a href="'+ENTRY+'?view=audit">Auditoría</a>':'')+'<span class="email">'+esc(member.email)+'</span><button id="logout" class="secondary">Salir</button></header>';
   }
   function attachLogout(){document.getElementById('logout')?.addEventListener('click',async()=>{await client.auth.signOut({scope:'local'});showLogin('Sesión cerrada.');});}
   function showSetup(){
@@ -100,6 +100,27 @@
     });
     await loadUsers();
   }
+  async function showAudit(){
+    currentView='audit';
+    root.innerHTML=bar()+'<section class="admin"><h1>Auditoría de accesos</h1><p class="muted">Últimos 200 eventos del portal. Aperturas, sesiones y cambios de autorización. Horario de Guatemala.</p><button id="refresh-audit" class="secondary">Actualizar</button><p id="message" class="message" role="status"></p><div id="users" class="users"></div></section>';
+    attachLogout();
+    const labels={session_entry:'Apertura de sesión',document_open:'Balance abierto',authorize:'Usuario autorizado',activate:'Usuario activado',deactivate:'Usuario desactivado'};
+    async function loadAudit(){
+      const button=document.getElementById('refresh-audit');button.disabled=true;
+      try{
+        const {events}=await api('audit_events');const list=document.getElementById('users');if(!list)return;list.replaceChildren();
+        for(const event of events){
+          const row=document.createElement('article');row.className='user';
+          const date=new Date(event.created_at).toLocaleString('es-GT',{timeZone:'America/Guatemala',dateStyle:'medium',timeStyle:'medium'});
+          row.innerHTML='<div class="details"><strong>'+esc(labels[event.action]||event.action)+'</strong><p>'+esc(event.actor_email)+' · '+esc(date)+'</p><p>'+esc(event.title||event.document_key||event.target_email||'')+'</p></div>';
+          list.appendChild(row);
+        }
+        message(events.length?events.length+' eventos registrados.':'Todavía no hay eventos.');
+      }catch(error){message(error.message);}finally{if(button.isConnected)button.disabled=false;}
+    }
+    document.getElementById('refresh-audit').addEventListener('click',loadAudit);
+    await loadAudit();
+  }
   function documentKey(){
     if(window.NEXUS_DOCUMENT_KEY)return window.NEXUS_DOCUMENT_KEY;
     const candidate=query.get('document');
@@ -124,9 +145,10 @@
   }
   async function enter(){
     try {
-      const result=await api('session');member=result.user;
+      const result=await api('entry');member=result.user;
       if(setup)return showSetup();
       if(query.get('view')==='users'&&member.role==='admin')return await showUsers();
+      if(query.get('view')==='audit'&&member.role==='admin')return await showAudit();
       await showDocument();
     }catch(error){
       if(error.status===401){await client.auth.signOut({scope:'local'});showLogin('No tienes una sesión autorizada. Inicia sesión con un correo habilitado por el administrador.');return;}
