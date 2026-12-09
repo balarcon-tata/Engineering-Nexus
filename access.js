@@ -257,9 +257,9 @@
     cleanup.observe(root,{childList:true});
   }
   async function attachRouteSelector(frame,key){
-    if(member?.role!=='admin')return;
+    if(!member)return;
     const canSwitch = /^balance-/.test(key) && typeof frame.contentWindow?.cargarSamsDesdeSupabase==='function';
-    const isAdmin = key==='Engineering-Nexus/admin.html';
+    const isAdmin = member.role==='admin' && key==='Engineering-Nexus/admin.html';
     if(!canSwitch && !isAdmin)return;
     const panel=document.createElement('section');
     panel.className='nexus-route-panel';
