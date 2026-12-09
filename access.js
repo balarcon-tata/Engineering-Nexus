@@ -157,6 +157,20 @@
           const button=document.createElement('button');button.className='secondary';button.textContent=user.active?'Desactivar':'Activar';
           button.addEventListener('click',async()=>{button.disabled=true;try{await api('set_active',{user_id:user.user_id,active:!user.active});await loadUsers();message(user.active?'Acceso desactivado.':'Acceso activado.');}catch(error){message(error.message);button.disabled=false;}});
           row.appendChild(button);
+          const remove=document.createElement('button');
+          remove.type='button';
+          remove.className='secondary';
+          remove.textContent='Eliminar';
+          remove.onclick=async()=>{
+            if(!window.confirm('¿Eliminar a '+user.email+' del portal? Perderá el acceso. Podrás volver a autorizar su correo.'))return;
+            remove.disabled=true;
+            try{
+              await api('delete_member',{user_id:user.user_id});
+              await loadUsers();
+              message('Usuario eliminado. Para volver a crearlo, escribe su correo y pulsa Autorizar usuario.');
+            }catch(error){message(error.message);remove.disabled=false;}
+          };
+          row.appendChild(remove);
         }
         list.appendChild(row);
       });
@@ -171,7 +185,7 @@
     currentView='audit';
     root.innerHTML=bar()+'<section class="admin"><h1>Auditoría de accesos</h1><p class="muted">Últimos 200 eventos del portal. Aperturas, sesiones y cambios de autorización. Horario de Guatemala.</p><button id="refresh-audit" class="secondary">Actualizar</button><p id="message" class="message" role="status"></p><div id="users" class="users"></div></section>';
     attachLogout();
-    const labels={session_entry:'Apertura de sesión',document_open:'Balance abierto',authorize:'Usuario autorizado',activate:'Usuario activado',deactivate:'Usuario desactivado'};
+    const labels={delete_member:'Usuario eliminado',session_entry:'Apertura de sesión',document_open:'Balance abierto',authorize:'Usuario autorizado',activate:'Usuario activado',deactivate:'Usuario desactivado'};
     async function loadAudit(){
       const button=document.getElementById('refresh-audit');button.disabled=true;
       try{
