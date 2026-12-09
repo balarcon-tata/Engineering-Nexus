@@ -10,11 +10,35 @@
   const inviteHash = new URLSearchParams(location.hash.slice(1)).get('nexus_invite');
   if(inviteHash){ setup=true; history.replaceState(null,'',location.pathname+'?setup=1'); }
   const storageKey = 'nexus-auth-v1';
-  const client = window.supabase.createClient(PROJECT, KEY, {auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const originalFetch = window.fetch.bind(window);
+  let selectedRouteVersion = '';
+  let routeSimulation = false;
+  let routeRequests = 0;
+  async function routeFetch(input,init={}) {
+    const address = typeof input === 'string' ? input : (input.url || String(input));
+    const url = new URL(address,location.href);
+    const method = String(init.method || input?.method || 'GET').toUpperCase();
+    if(url.origin !== PROJECT) return originalFetch(input,init);
+    if(routeSimulation && /^\/(rest|functions)\/v1\//.test(url.pathname) && !['GET','HEAD'].includes(method)){
+      return new Response(JSON.stringify({code:'NEXUS_SIMULATION',message:'Modo comparación de rutas: guardado y sincronización desactivados. Recarga el balance para volver al modo operativo.'}),{status:409,headers:{'Content-Type':'application/json'}});
+    }
+    const isRoute = url.pathname==='/rest/v1/rutas_activas';
+    const isMarker = url.pathname==='/rest/v1/control_actualizaciones' && url.searchParams.get('proceso')==='eq.RUTAS_ACTIVAS';
+    if(!isRoute && !isMarker) return originalFetch(input,init);
+    routeRequests++;
+    try {
+      if(selectedRouteVersion && ['GET','HEAD'].includes(method)){
+        url.pathname=isRoute?'/rest/v1/nexus_route_history':'/rest/v1/nexus_route_versions';
+        url.searchParams.set('lote_id','eq.'+selectedRouteVersion);
+        return await originalFetch(url.toString(),init);
+      }
+      return await originalFetch(input,init);
+    } finally {routeRequests--;}
+  }
+  const client = window.supabase.createClient(PROJECT, KEY, {auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},global:{fetch:routeFetch}});
   let member = null;
   let currentView = '';
   let sequence = 0;
-  const originalFetch = window.fetch.bind(window);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function token() {
     const {data,error} = await client.auth.getSession();
@@ -39,11 +63,12 @@
       if(url.origin !== PROJECT || !/^\/(rest|functions)\/v1\//.test(url.pathname)) return originalFetch(input,init);
       const headers = new Headers(init.headers || (typeof input==='object'?input.headers:undefined));
       headers.set('Authorization','Bearer '+await token());
-      return originalFetch(input,{...init,headers});
+      return routeFetch(input,{...init,headers});
     }
   };
   function message(text) { const el=document.getElementById('message'); if(el)el.textContent=text; }
   function showLogin(text='') {
+    selectedRouteVersion='';routeSimulation=false;
     member=null; currentView='login'; sequence++;
     root.innerHTML='<section class="screen"><div class="card"><div class="brand">TATA · ENGINEERING NEXUS</div><h1>Acceso al portal</h1><p class="muted">Inicia sesión para abrir todos tus balances. Solo pueden entrar los correos autorizados por el administrador.</p><form id="login"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" id="enter">Iniciar sesión</button></form><p id="message" class="message" role="status"></p><button class="text-button" id="recover">Olvidé mi contraseña</button></div></section>';
     message(text);
@@ -130,14 +155,63 @@
   function prepareDocument(html,key){
     const base=HOME.replace(/Engineering-Nexus\/$/,'')+key;
     html=html.replace(/(?:window\.)?supabase\.createClient\s*\(/g,'window.nexusCreateClient(');
-    const runtime='<script>window.nexusCreateClient=function(u,k,o){return parent.NexusAccess.clientFor(u,k,o)};const nexusOriginalFetch=window.fetch.bind(window);window.fetch=function(input,init){const address=typeof input==="string"?input:(input.url||String(input));const u=new URL(address,document.baseURI);return u.origin==="'+PROJECT+'"&&/^\\/(rest|functions)\\/v1\\//.test(u.pathname)?parent.NexusAccess.fetch(input,init):nexusOriginalFetch(input,init)};document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.getAttribute("href").startsWith("#"))return;const u=new URL(a.href);if(u.origin==="https://balarcon-tata.github.io")a.target="_top"});<\/script>';
+    const runtime='<script>window.nexusCanSwitchRoutes=function(){try{return typeof cargarSamsDesdeSupabase==="function" && (typeof cargandoSamsSupabase==="undefined"||!cargandoSamsSupabase) && !document.getElementById("btnBalancear")?.classList.contains("processing")}catch{return false}};window.nexusReloadRoutes=async function(){if(!window.nexusCanSwitchRoutes())throw Error("Consulta en curso");await cargarSamsDesdeSupabase(true,false);if(typeof estado!=="undefined"&&!estado.mapaSams)throw Error("No se pudieron cargar las rutas");};window.nexusCreateClient=function(u,k,o){return parent.NexusAccess.clientFor(u,k,o)};const nexusOriginalFetch=window.fetch.bind(window);window.fetch=function(input,init){const address=typeof input==="string"?input:(input.url||String(input));const u=new URL(address,document.baseURI);return u.origin==="'+PROJECT+'"&&/^\\/(rest|functions)\\/v1\\//.test(u.pathname)?parent.NexusAccess.fetch(input,init):nexusOriginalFetch(input,init)};document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.getAttribute("href").startsWith("#"))return;const u=new URL(a.href);if(u.origin==="https://balarcon-tata.github.io")a.target="_top"});<\/script>';
     return html.replace(/<head([^>]*)>/i,'<head$1><base href="'+esc(base)+'">'+runtime);
   }
+  function routeVersionLabel(row) {
+    const date = new Date(row.fecha_actualizacion).toLocaleString('es-GT',{timeZone:'America/Guatemala',dateStyle:'medium',timeStyle:'short'});
+    return date+' · '+Number(row.registros).toLocaleString('es-GT')+' registros';
+  }
+  async function attachRouteSelector(frame,key){
+    if(member?.role!=='admin')return;
+    const canSwitch = /^balance-/.test(key) && typeof frame.contentWindow?.cargarSamsDesdeSupabase==='function';
+    const isAdmin = key==='Engineering-Nexus/admin.html';
+    if(!canSwitch && !isAdmin)return;
+    const panel=document.createElement('section');
+    panel.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 18px;background:#23272e;color:#fff;border-bottom:1px solid #404650;font:14px system-ui';
+    const label=document.createElement('strong');label.textContent=isAdmin?'Historial de rutas DP070':'Versión de rutas DP070';panel.append(label);
+    const select=document.createElement('select');select.setAttribute('aria-label','Versión de rutas DP070');select.style.cssText='max-width:100%;padding:6px 10px;background:#303641;color:#fff;border:1px solid #656c76;border-radius:7px';select.disabled=true;
+    const note=document.createElement('span');note.setAttribute('role','status');note.style.cssText='font-size:12px;color:#c4cbd5';note.textContent='Consultando historial…';
+    panel.append(select,note);frame.before(panel);
+    const fit=()=>{frame.style.height='calc(100dvh - '+(58+panel.offsetHeight)+'px)';};fit();if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(panel);
+    try{
+      const {data,error}=await client.from('nexus_route_versions').select('lote_id,fecha_actualizacion,registros').order('fecha_actualizacion',{ascending:false});
+      if(error)throw error;
+      select.add(new Option('Vigente · base activa',''));
+      for(const row of data||[])select.add(new Option(routeVersionLabel(row),row.lote_id));
+      if(isAdmin){
+        select.remove();
+        note.textContent=(data?.length||0)+' cargas exitosas guardadas. Las nuevas cargas se conservan automáticamente.';
+        const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Ver fechas y registros';details.append(summary);
+        const list=document.createElement('ul');for(const row of data||[]){const li=document.createElement('li');li.textContent=routeVersionLabel(row);list.append(li);}details.append(list);panel.append(details);return;
+      }
+      select.disabled=false;note.textContent='Vigente · Selecciona una carga anterior para recalcular el mismo programa.';
+      select.addEventListener('change',async()=>{
+        const prior=selectedRouteVersion,next=select.value;
+        if(next===prior)return;
+        const win=frame.contentWindow;
+        if(routeRequests || !win.nexusCanSwitchRoutes?.()){
+          select.value=prior;note.textContent='Espera a que termine la consulta o el cálculo y vuelve a elegir.';return;
+        }
+        select.disabled=true;routeSimulation=true;selectedRouteVersion=next;
+        note.textContent='Modo comparación · Cargando SAM de la versión seleccionada…';
+        try{
+          await win.nexusReloadRoutes();
+          note.textContent='Modo comparación · '+(next?'Histórica':'Vigente')+' · Sin publicación de resultados. Recarga la página para salir.';
+        }catch(err){
+          selectedRouteVersion=prior;select.value=prior;
+          note.textContent='No se pudo cargar la versión. Recuperando la selección previa…';
+          try{await win.nexusReloadRoutes();note.textContent='Selección anterior recuperada. Modo comparación sin publicación.';}catch{note.textContent='No se pudo recuperar las rutas. Recarga el balance antes de calcular.';}
+        }finally{select.disabled=false;}
+      });
+    }catch(error){select.disabled=true;note.textContent='Historial no disponible. Continúa con rutas vigentes.';console.warn('Historial de rutas:',error);}
+  }
   async function showDocument(){
-    const run=++sequence;currentView='document';
+    const run=++sequence;currentView='document';selectedRouteVersion='';routeSimulation=false;
     root.innerHTML=bar()+'<p class="loading">Abriendo balance…</p>';attachLogout();
     const key=documentKey();const result=await api('document',{document_key:key});if(run!==sequence)return;
     const frame=document.createElement('iframe');frame.className='app-frame';frame.title=result.document.title;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+    frame.addEventListener('load',()=>attachRouteSelector(frame,key),{once:true});
     frame.srcdoc=prepareDocument(result.html,key);
     root.querySelector('.loading').replaceWith(frame);
     document.title=result.document.title;
