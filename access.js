@@ -1,0 +1,150 @@
+(() => {
+  'use strict';
+  const PROJECT = 'https://ezhlltgcqektrclgzhfi.supabase.co';
+  const KEY = 'sb_publishable_QnmVt7kK6LTX6HqY3eJcUg_wTN-O6Hp';
+  const HOME = 'https://balarcon-tata.github.io/Engineering-Nexus/';
+  const ENTRY = HOME + 'acceso.html';
+  const root = document.getElementById('nexus-root');
+  const query = new URLSearchParams(location.search);
+  let setup = query.get('setup') === '1' || /type=(recovery|invite)/.test(location.hash);
+  const inviteHash = new URLSearchParams(location.hash.slice(1)).get('nexus_invite');
+  if(inviteHash){ setup=true; history.replaceState(null,'',location.pathname+'?setup=1'); }
+  const storageKey = 'nexus-auth-v1';
+  const client = window.supabase.createClient(PROJECT, KEY, {auth:{storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  let member = null;
+  let currentView = '';
+  let sequence = 0;
+  const originalFetch = window.fetch.bind(window);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function token() {
+    const {data,error} = await client.auth.getSession();
+    if(error || !data.session) throw Object.assign(new Error('Inicia sesión para continuar.'),{status:401});
+    return data.session.access_token;
+  }
+  async function api(action, values={}) {
+    const res = await originalFetch(PROJECT+'/functions/v1/nexus-access',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({action,...values}),cache:'no-store'});
+    const data = await res.json();
+    if(!res.ok) throw Object.assign(new Error(data.error || 'No fue posible completar la solicitud.'),{status:res.status});
+    return data;
+  }
+  window.NexusAccess = {
+    client,
+    clientFor(url,key,options) {
+      if(String(url).replace(/\/$/,'') === PROJECT) return client;
+      return window.supabase.createClient(url,key,options);
+    },
+    async fetch(input,init={}) {
+      const address = typeof input === 'string' ? input : (input.url || String(input));
+      const url = new URL(address,location.href);
+      if(url.origin !== PROJECT || !/^\/(rest|functions)\/v1\//.test(url.pathname)) return originalFetch(input,init);
+      const headers = new Headers(init.headers || (typeof input==='object'?input.headers:undefined));
+      headers.set('Authorization','Bearer '+await token());
+      return originalFetch(input,{...init,headers});
+    }
+  };
+  function message(text) { const el=document.getElementById('message'); if(el)el.textContent=text; }
+  function showLogin(text='') {
+    member=null; currentView='login'; sequence++;
+    root.innerHTML='<section class="screen"><div class="card"><div class="brand">TATA · ENGINEERING NEXUS</div><h1>Acceso al portal</h1><p class="muted">Inicia sesión para abrir todos tus balances. Solo pueden entrar los correos autorizados por el administrador.</p><form id="login"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" id="enter">Iniciar sesión</button></form><p id="message" class="message" role="status"></p><button class="text-button" id="recover">Olvidé mi contraseña</button></div></section>';
+    message(text);
+    document.getElementById('login').addEventListener('submit',async e=>{
+      e.preventDefault(); const button=document.getElementById('enter'); button.disabled=true; message('Verificando acceso…');
+      try {
+        const {error}=await client.auth.signInWithPassword({email:document.getElementById('email').value.trim(),password:document.getElementById('password').value});
+        if(error)throw new Error('Correo o contraseña incorrectos.');
+        await enter();
+      }catch(error){message(error.message);}finally{if(button.isConnected)button.disabled=false;}
+    });
+    document.getElementById('recover').addEventListener('click',async()=>{
+      const input=document.getElementById('email');if(!input.reportValidity()||!input.value)return;
+      const {error}=await client.auth.resetPasswordForEmail(input.value.trim(),{redirectTo:ENTRY+'?setup=1'});
+      message(error?'No se pudo solicitar la recuperación. Inténtalo nuevamente.':'Si el correo puede recuperar su cuenta, recibirá las instrucciones por email.');
+    });
+  }
+  function bar() {
+    return '<header class="topbar"><a href="'+HOME+'">Engineering Nexus</a>'+(member.role==='admin'?'<a href="'+ENTRY+'?view=users">Usuarios</a>':'')+'<span class="email">'+esc(member.email)+'</span><button id="logout" class="secondary">Salir</button></header>';
+  }
+  function attachLogout(){document.getElementById('logout')?.addEventListener('click',async()=>{await client.auth.signOut({scope:'local'});showLogin('Sesión cerrada.');});}
+  function showSetup(){
+    currentView='setup';
+    root.innerHTML='<section class="screen"><div class="card"><div class="brand">ENGINEERING NEXUS</div><h1>Tu contraseña</h1><p class="muted">'+esc(member.email)+'</p><form id="setup"><label>Nueva contraseña<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>Repite la contraseña<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button class="primary">Guardar contraseña</button></form><p id="message" class="message" role="status"></p></div></section>';
+    document.getElementById('setup').addEventListener('submit',async e=>{
+      e.preventDefault();const password=document.getElementById('new-password').value;
+      if(password!==document.getElementById('confirm-password').value)return message('Las contraseñas no coinciden.');
+      const button=e.target.querySelector('button');button.disabled=true;
+      const {error}=await client.auth.updateUser({password});
+      if(error){message(error.message);button.disabled=false;return;}
+      setup=false;location.replace(HOME);
+    });
+  }
+  async function showUsers(){
+    currentView='users';
+    root.innerHTML=bar()+'<section class="admin"><h1>Usuarios autorizados</h1><p class="muted">Agrega los correos que podrán utilizar todos los balances. Puedes retirar el acceso en cualquier momento.</p><form id="invite" class="invite"><label>Correo electrónico<input id="invite-email" type="email" autocomplete="email" required></label><button id="authorize">Autorizar usuario</button></form><p id="message" class="message" role="status"></p><div id="users" class="users"></div></section>';
+    attachLogout();
+    async function loadUsers(){
+      const {users}=await api('list_users'); const list=document.getElementById('users');list.replaceChildren();
+      users.forEach(user=>{
+        const row=document.createElement('article');row.className='user';
+        row.innerHTML='<div class="details"><strong>'+esc(user.email)+'</strong><p>'+(user.role==='admin'?'Administrador':'Acceso a todos los balances')+'</p><span class="badge '+(!user.active?'inactive':'')+'">'+(user.active?'Autorizado':'Desactivado')+'</span></div>';
+        if(user.role!=='admin'){
+          const button=document.createElement('button');button.className='secondary';button.textContent=user.active?'Desactivar':'Activar';
+          button.addEventListener('click',async()=>{button.disabled=true;try{await api('set_active',{user_id:user.user_id,active:!user.active});await loadUsers();message(user.active?'Acceso desactivado.':'Acceso activado.');}catch(error){message(error.message);button.disabled=false;}});
+          row.appendChild(button);
+        }
+        list.appendChild(row);
+      });
+    }
+    document.getElementById('invite').addEventListener('submit',async e=>{
+      e.preventDefault();const button=document.getElementById('authorize');button.disabled=true;message('Autorizando usuario…');
+      try{const result=await api('invite',{email:document.getElementById('invite-email').value});message(result.message);if(result.activation_link){const input=document.createElement('input');input.readOnly=true;input.value=result.activation_link;input.setAttribute('aria-label','Enlace privado de activación');document.getElementById('message').appendChild(input);input.addEventListener('click',()=>input.select());}document.getElementById('invite-email').value='';await loadUsers();}catch(error){message(error.message);}finally{button.disabled=false;}
+    });
+    await loadUsers();
+  }
+  function documentKey(){
+    if(window.NEXUS_DOCUMENT_KEY)return window.NEXUS_DOCUMENT_KEY;
+    const candidate=query.get('document');
+    if(candidate && /^(Engineering-Nexus|balance-[a-z0-9-]+)\/[a-z0-9_./-]+\.html$/i.test(candidate) && !candidate.includes('..'))return candidate;
+    return 'Engineering-Nexus/index.html';
+  }
+  function prepareDocument(html,key){
+    const base=HOME.replace(/Engineering-Nexus\/$/,'')+key;
+    html=html.replace(/(?:window\.)?supabase\.createClient\s*\(/g,'window.nexusCreateClient(');
+    const runtime='<script>window.nexusCreateClient=function(u,k,o){return parent.NexusAccess.clientFor(u,k,o)};const nexusOriginalFetch=window.fetch.bind(window);window.fetch=function(input,init){const address=typeof input==="string"?input:(input.url||String(input));const u=new URL(address,document.baseURI);return u.origin==="'+PROJECT+'"&&/^\\/(rest|functions)\\/v1\\//.test(u.pathname)?parent.NexusAccess.fetch(input,init):nexusOriginalFetch(input,init)};document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.getAttribute("href").startsWith("#"))return;const u=new URL(a.href);if(u.origin==="https://balarcon-tata.github.io")a.target="_top"});<\/script>';
+    return html.replace(/<head([^>]*)>/i,'<head$1><base href="'+esc(base)+'">'+runtime);
+  }
+  async function showDocument(){
+    const run=++sequence;currentView='document';
+    root.innerHTML=bar()+'<p class="loading">Abriendo balance…</p>';attachLogout();
+    const key=documentKey();const result=await api('document',{document_key:key});if(run!==sequence)return;
+    const frame=document.createElement('iframe');frame.className='app-frame';frame.title=result.document.title;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+    frame.srcdoc=prepareDocument(result.html,key);
+    root.querySelector('.loading').replaceWith(frame);
+    document.title=result.document.title;
+    if(location.hash && !/access_token|refresh_token|error/.test(location.hash))frame.addEventListener('load',()=>{try{frame.contentDocument.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();}catch{}});
+  }
+  async function enter(){
+    try {
+      const result=await api('session');member=result.user;
+      if(setup)return showSetup();
+      if(query.get('view')==='users'&&member.role==='admin')return await showUsers();
+      await showDocument();
+    }catch(error){
+      if(error.status===401){await client.auth.signOut({scope:'local'});showLogin('No tienes una sesión autorizada. Inicia sesión con un correo habilitado por el administrador.');return;}
+      if(!member){showLogin(error.message);return;}
+      root.innerHTML=bar()+'<section class="screen"><div class="card"><h1>No se pudo abrir</h1><p class="muted">'+esc(error.message)+'</p><button id="retry">Reintentar</button></div></section>';attachLogout();document.getElementById('retry').onclick=enter;
+    }
+  }
+  async function checkAccess(){
+    if(!member)return;
+    try{await api('session');}catch(error){if(error.status===401){await client.auth.signOut({scope:'local'});showLogin('Tu acceso ya no está autorizado.');}}
+  }
+  client.auth.onAuthStateChange((event)=>{
+    if(event==='SIGNED_OUT'&&currentView!=='login')setTimeout(()=>showLogin('Sesión cerrada.'),0);
+    if(event==='PASSWORD_RECOVERY'){setup=true;setTimeout(enter,0);}
+  });
+  window.addEventListener('storage',e=>{if(e.key===storageKey&&!e.newValue)showLogin('Sesión cerrada.');});
+  window.addEventListener('focus',checkAccess);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAccess();});
+  setInterval(checkAccess,60000);
+  (async()=>{if(inviteHash){const {error}=await client.auth.verifyOtp({token_hash:inviteHash,type:'invite'});if(error){showLogin('El enlace de activación expiró o ya fue utilizado. Solicita uno nuevo al administrador.');return;}}const {data}=await client.auth.getSession();if(data.session)await enter();else showLogin();})();
+})();
