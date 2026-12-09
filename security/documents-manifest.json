@@ -1,0 +1,219 @@
+{
+  "documents": [
+    {
+      "key": "balance-costura-oculta/index.html",
+      "sha256": "16a931f2b4be85a7c8b6ad5463ba60f9096ee1cdb0ea2274ddbb3d9d29d1a3ba",
+      "bytes": 354727
+    },
+    {
+      "key": "balance-ensamble/index.html",
+      "sha256": "a7d77545bf5adce242431faf83e97dd973ba5c14afa583d2d23b3f460c7726b8",
+      "bytes": 389295
+    },
+    {
+      "key": "balance-costura-oculta-mod/index.html",
+      "sha256": "07c5e35bb78727cf0adde993581ff1c3f879cea296ae9f9c74891e2651210706",
+      "bytes": 427608
+    },
+    {
+      "key": "balance-pre-entintado-mod/index.html",
+      "sha256": "fd6fd92c651bb1ecba8695f0523d988cfe89e7f64fcc8fc53d5de91f99503c5e",
+      "bytes": 487977
+    },
+    {
+      "key": "balance-corte-combinado/index.html",
+      "sha256": "6ea463dbc248bf1b95bac2c28fea9341388bb0ef76c03dfe9aa4f2272578e49a",
+      "bytes": 372317
+    },
+    {
+      "key": "balance-tickets-mod/index.html",
+      "sha256": "1dc33fac7a2d34c92ac3323375c7721e84d927191aaf06c0d7da1a32fbee4c64",
+      "bytes": 418396
+    },
+    {
+      "key": "balance-herrajes/index.html",
+      "sha256": "b281f1112e31ab5b1cfdfc7eb8082cccdddc06880e93dd05f714c300ded2d56a",
+      "bytes": 356630
+    },
+    {
+      "key": "balance-pegado/admin_pegado.html",
+      "sha256": "a108d76e9d363f5d6e5c8e40d41dcc9dc4e9695e560b62fca87bc633ecc3ab9a",
+      "bytes": 8469
+    },
+    {
+      "key": "balance-pegado/acoples_matriz.html",
+      "sha256": "cbd63971424827d43f9eb1d2bdb9898e219bbfb88dce72500aecced5815dc065",
+      "bytes": 21917
+    },
+    {
+      "key": "balance-pegado/index.html",
+      "sha256": "9c5c529b45268ac863ce1775db746c8fff13fee053d61ad772e775634559fb1b",
+      "bytes": 632329
+    },
+    {
+      "key": "balance-estampado-mod/index.html",
+      "sha256": "545f0e41eaa681c8418bfad72a83743776b4af342251e16a04a20e0938185c51",
+      "bytes": 481514
+    },
+    {
+      "key": "balance-corte-plano/index.html",
+      "sha256": "938af051906dc58e104025c77f00a9ef332325e4b0ae06f6f831571ca57a6609",
+      "bytes": 365780
+    },
+    {
+      "key": "balance-ensamble-mod/index.html",
+      "sha256": "092fe01cae47c80457db9e43305a5f9d404312c8c5ede97aafa9c76a21670551",
+      "bytes": 473581
+    },
+    {
+      "key": "balance-az46-mod/index.html",
+      "sha256": "9184e5b463309f9c976e082242296848c8439a4d3e1b36d01bacc934c45ad3d0",
+      "bytes": 429445
+    },
+    {
+      "key": "balance-pasadores-mod/index.html",
+      "sha256": "828762afdadd7b8aedde871138f2b3c5be885df85cfbce23e550b2d69e3d7a4f",
+      "bytes": 447420
+    },
+    {
+      "key": "balance-sets/index.html",
+      "sha256": "d3066d5840aad93179183cd1cfe28cee295126a175789c8f7a48c1ff46a22d5d",
+      "bytes": 370235
+    },
+    {
+      "key": "balance-perforado-mod/index.html",
+      "sha256": "ef0d1b22fcf59c556023a2636871a495163e7afd70d621f10c3b978c515eec40",
+      "bytes": 448737
+    },
+    {
+      "key": "balance-empaque-mod/index.html",
+      "sha256": "053869d9c4d39bc288794a2e32391f72cc24283677f553e9b25f56cf047beae1",
+      "bytes": 414510
+    },
+    {
+      "key": "balance-pre-entintado/index.html",
+      "sha256": "e01774e3be52e3f5ca9046b9ecdb5ee6dfb53bff2353b5a33e5f00b3b71fb091",
+      "bytes": 390865
+    },
+    {
+      "key": "balance-corte-sintetico-mod/index.html",
+      "sha256": "a7229c7648aee4957e647eadd784e2bcd453dacb9a25fc717c27b40b5550c6f6",
+      "bytes": 472191
+    },
+    {
+      "key": "balance-corte-combinado-mod/index.html",
+      "sha256": "6b6cba616ebcf19b408c3f94e7812e47115d78b801cc73560764d5a6d474b026",
+      "bytes": 479965
+    },
+    {
+      "key": "balance-esfumado-mod/index.html",
+      "sha256": "bd2ee5aca561c56802e77815260794d921600e4d32d2f5c53e6cf71210218245",
+      "bytes": 427756
+    },
+    {
+      "key": "balance-pegado-mod/index.html",
+      "sha256": "0ccc1d888622d080eb8c43b2b111a833ba5c69af6a8a7e56cfd1809d2389718e",
+      "bytes": 2668754
+    },
+    {
+      "key": "balance-empaque/index.html",
+      "sha256": "518e278c418d702576ce550aedafb15ad3dc99c99eb3dcfe952c197916d1f507",
+      "bytes": 355820
+    },
+    {
+      "key": "balance-perforado/index.html",
+      "sha256": "30fd0ee970826cdd4bf447b14966fc0b7b15a2dbcb08ba6ca4cecf5e99aa8378",
+      "bytes": 362093
+    },
+    {
+      "key": "balance-costura/index.html",
+      "sha256": "63af05d9135c57371e07630104038a56ba1895b0162aaed1ea81d1ca6ec61b4c",
+      "bytes": 418494
+    },
+    {
+      "key": "balance-herrajes-mod/index.html",
+      "sha256": "48d88d39988241eba4cf983c93b14e7eafabc0df6de72f453f6fc4d2d6651eed",
+      "bytes": 409907
+    },
+    {
+      "key": "balance-tickets/index.html",
+      "sha256": "3a8a9f2305728dcbd76669a632ed0cfed5611bdd25b5742cf236fda9193fe856",
+      "bytes": 365739
+    },
+    {
+      "key": "balance-corte-plano-mod/index.html",
+      "sha256": "33971c1fa1678d9b6d19d02c73e7b33de95cbc369cee5693190150154f75cf6f",
+      "bytes": 453125
+    },
+    {
+      "key": "balance-pasadores/index.html",
+      "sha256": "91e4a33f561a9736b5f2b95c29a6204e15f9dff3b1365832ab83d4307f0afdff",
+      "bytes": 375960
+    },
+    {
+      "key": "balance-estampado/index.html",
+      "sha256": "1699209dcada3540326bb11dd70968ba607a4b3bc63ab4fc0675584e2dabfcfc",
+      "bytes": 359074
+    },
+    {
+      "key": "balance-empaque-especial-mod/index.html",
+      "sha256": "60bfe392ffb8aea2217f81214f42f580c6b6ba06883fbb9e845f10d5c36c5c3d",
+      "bytes": 127002
+    },
+    {
+      "key": "balance-esfumado/index.html",
+      "sha256": "87058eb19f1212b8bec201471912ed4da1af10071fd6f33f9bef80693463a9b0",
+      "bytes": 358932
+    },
+    {
+      "key": "balance-az46/index.html",
+      "sha256": "c51ced9c769deba60c3eafc4c81ad5dc342817a2a0396d58340e02be0e59e779",
+      "bytes": 369993
+    },
+    {
+      "key": "balance-corte-sintetico/index.html",
+      "sha256": "dc2b60c144331b87f7105eea2a9ca48e57173fea54c3d9d1370513b69b429552",
+      "bytes": 360931
+    },
+    {
+      "key": "balance-troquel/index.html",
+      "sha256": "5b1c92bcd52c68a5b47bdc4bc5f14fe58545296806a65e3ce0320b9ed07c68cc",
+      "bytes": 368100
+    },
+    {
+      "key": "balance-costura-mod/index.html",
+      "sha256": "6fb3e9c1d743a288f772eafc7a6048203ded5ef38bfd8fe46d9bfae4f23b7086",
+      "bytes": 502370
+    },
+    {
+      "key": "balance-troquel-mod/index.html",
+      "sha256": "a468d71955d50d9ff5d2e462bc2cc7a6fd6411d7f425c974ff49d2344d36a427",
+      "bytes": 452762
+    },
+    {
+      "key": "balance-sets-mod/index.html",
+      "sha256": "28ee836e96e00471bba51d0b46c17c77decc505a6cb1eaecd0ac3e651026e615",
+      "bytes": 423928
+    },
+    {
+      "key": "Engineering-Nexus/admin.html",
+      "sha256": "1c4454b5730257e6aba07d858d035f8dc1fa6daf05492b0fdb679a70b3cc943b",
+      "bytes": 15433
+    },
+    {
+      "key": "Engineering-Nexus/index.html",
+      "sha256": "fcb93bcc20f8929d234fb26de26fc307cf9b8558819c08536f0086ffae80f34c",
+      "bytes": 97790
+    },
+    {
+      "key": "Engineering-Nexus/balance-cabinas/index.html",
+      "sha256": "892ae7f8501bd4664ec595166ec61077704621a848634ff272ffbecbfaae2ddc",
+      "bytes": 254525
+    },
+    {
+      "key": "Engineering-Nexus/maestro-eficiencias/index.html",
+      "sha256": "91c992e38912dbd3b9a76c793b2b6f106d12d2e45c9b215a19292d11b53c9f54",
+      "bytes": 235049
+    }
+  ]
+}
