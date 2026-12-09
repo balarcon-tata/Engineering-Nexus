@@ -68,6 +68,7 @@
   };
   function message(text) { const el=document.getElementById('message'); if(el)el.textContent=text; }
   function showLogin(text='') {
+    root.classList.remove('nexus-integrated');
     selectedRouteVersion='';routeSimulation=false;
     member=null; currentView='login'; sequence++;
     root.innerHTML='<section class="screen"><div class="card"><div class="brand">TATA · ENGINEERING NEXUS</div><h1>Acceso al portal</h1><p class="muted">Inicia sesión para abrir todos tus balances. Solo pueden entrar los correos autorizados por el administrador.</p><form id="login"><label>Correo electrónico<input id="email" type="email" autocomplete="username" required></label><label>Contraseña<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" id="enter">Iniciar sesión</button></form><p id="message" class="message" role="status"></p><button class="text-button" id="recover">Olvidé mi contraseña</button></div></section>';
@@ -162,18 +163,57 @@
     const date = new Date(row.fecha_actualizacion).toLocaleString('es-GT',{timeZone:'America/Guatemala',dateStyle:'medium',timeStyle:'short'});
     return date+' · '+Number(row.registros).toLocaleString('es-GT')+' registros';
   }
+  function styleIntegratedRoutes(frame,panel){
+    if(!document.getElementById('nexus-integrated-style')){
+      const style=document.createElement('style');style.id='nexus-integrated-style';style.textContent="\n#nexus-root.nexus-integrated{--nx-bg:#f3f4f6;--nx-panel:#fff;--nx-control:#f9fafb;--nx-border:#e5e7eb;--nx-border2:#d1d5db;--nx-text:#111827;--nx-muted:#6b7280;--nx-accent:#b3202d;--nx-font:'DM Sans',system-ui,sans-serif;background:var(--nx-bg);color:var(--nx-text);font-family:var(--nx-font)}\n#nexus-root.nexus-integrated>.topbar{height:auto;min-height:44px;padding:6px 28px;gap:18px;background:var(--nx-panel);border-color:var(--nx-border)}\n#nexus-root.nexus-integrated>.topbar a{color:var(--nx-muted);font-size:12px;font-weight:600;white-space:nowrap}\n#nexus-root.nexus-integrated>.topbar a:first-child{color:var(--nx-accent);font-size:13px;font-weight:800;letter-spacing:-.015em}\n#nexus-root.nexus-integrated>.topbar a:hover{color:var(--nx-accent)}\n#nexus-root.nexus-integrated>.topbar .email{font-size:12px;color:var(--nx-muted)}\n#nexus-root.nexus-integrated>.topbar button{background:var(--nx-control);color:var(--nx-text);border:1px solid var(--nx-border);border-radius:999px;padding:5px 13px;font-size:12px;font-weight:600}\n#nexus-root.nexus-integrated>.topbar button:hover{border-color:var(--nx-accent);color:var(--nx-accent)}\n#nexus-root .nexus-route-panel{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:9px 28px;background:var(--nx-panel);color:var(--nx-text);border-bottom:1px solid var(--nx-border);font:inherit;font-size:13px}\n#nexus-root .nexus-route-label{display:inline-flex;align-items:center;gap:7px;font-weight:700;white-space:nowrap;letter-spacing:-.015em}\n#nexus-root .nexus-route-label svg{width:16px;height:16px;color:var(--nx-accent);flex-shrink:0}\n#nexus-root .nexus-route-panel select{min-width:220px;max-width:100%;padding:7px 30px 7px 12px;background-color:var(--nx-control);color:var(--nx-text);border:1px solid var(--nx-border2);border-radius:8px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;outline:none;color-scheme:var(--nx-scheme,light)}\n#nexus-root .nexus-route-panel select:focus-visible{border-color:var(--nx-accent);outline:2px solid var(--nx-accent);outline-offset:2px}\n#nexus-root .nexus-route-panel select:disabled{opacity:.65;cursor:wait}\n#nexus-root .nexus-route-note{font-size:12px;color:var(--nx-muted);line-height:1.4;flex:1 1 260px}\n#nexus-root .nexus-route-panel[data-simulation=\"true\"] .nexus-route-note{color:var(--nx-accent);font-weight:600}\n#nexus-root .nexus-route-panel details{font-size:12px;color:var(--nx-muted)}\n#nexus-root .nexus-route-panel summary{cursor:pointer;color:var(--nx-accent);font-weight:600}\n#nexus-root .nexus-route-panel ul{padding-left:18px;margin:8px 0}\n@media(max-width:720px){#nexus-root.nexus-integrated>.topbar{padding:6px 12px;gap:10px;flex-wrap:wrap}#nexus-root .nexus-route-panel{padding:9px 12px;gap:7px 10px}#nexus-root .nexus-route-panel select{min-width:0;flex:1 1 200px}#nexus-root .nexus-route-note{flex-basis:100%;font-size:11px}}\n";document.head.append(style);
+    }
+    const doc=frame.contentDocument,win=frame.contentWindow;
+    if(!doc?.body||!win)return;
+    root.classList.add('nexus-integrated');
+    if(!document.getElementById('nexus-integrated-font')){
+      const font=Array.from(doc.querySelectorAll('link[rel="stylesheet"]')).find(el=>el.href.startsWith('https://fonts.googleapis.com/css2?family=DM+Sans'));
+      if(font){const link=document.createElement('link');link.id='nexus-integrated-font';link.rel='stylesheet';link.href=font.href;document.head.append(link);}
+    }
+    function syncTheme(){
+      if(!panel.isConnected)return;
+      const body=win.getComputedStyle(doc.body);
+      const rgb=body.color.match(/\d+(?:\.\d+)?/g)?.slice(0,3).map(Number)||[17,24,39];
+      const light=doc.body.classList.contains('light-mode')||rgb[0]*.299+rgb[1]*.587+rgb[2]*.114<140;
+      const val=(key,fallback)=>body.getPropertyValue(key).trim()||fallback;
+      const palette={
+        '--nx-bg':val('--bg',light?'#f3f4f6':'#090b0f'),
+        '--nx-panel':light?val('--surface','#fff'):val('--bg','#090b0f'),
+        '--nx-control':val('--surface2',light?'#f9fafb':'#1c2233'),
+        '--nx-border':val('--border',light?'#e5e7eb':'#30343c'),
+        '--nx-border2':val('--border2',light?'#d1d5db':'#454b56'),
+        '--nx-text':val('--text-1',body.color),
+        '--nx-muted':val('--text-3',light?'#6b7280':'#aeb6c2'),
+        '--nx-accent':light?'#b3202d':val('--blue','#ff4255'),
+        '--nx-font':body.fontFamily,
+        '--nx-scheme':light?'light':'dark'
+      };
+      for(const [name,value] of Object.entries(palette))root.style.setProperty(name,value);
+    }
+    syncTheme();
+    const observer=new MutationObserver(syncTheme);
+    observer.observe(doc.body,{attributes:true,attributeFilter:['class','style','data-theme']});
+    observer.observe(doc.documentElement,{attributes:true,attributeFilter:['class','style','data-theme']});
+    const cleanup=new MutationObserver(()=>{if(!panel.isConnected){observer.disconnect();cleanup.disconnect();}});
+    cleanup.observe(root,{childList:true});
+  }
   async function attachRouteSelector(frame,key){
     if(member?.role!=='admin')return;
     const canSwitch = /^balance-/.test(key) && typeof frame.contentWindow?.cargarSamsDesdeSupabase==='function';
     const isAdmin = key==='Engineering-Nexus/admin.html';
     if(!canSwitch && !isAdmin)return;
     const panel=document.createElement('section');
-    panel.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 18px;background:#23272e;color:#fff;border-bottom:1px solid #404650;font:14px system-ui';
-    const label=document.createElement('strong');label.textContent=isAdmin?'Historial de rutas DP070':'Versión de rutas DP070';panel.append(label);
-    const select=document.createElement('select');select.setAttribute('aria-label','Versión de rutas DP070');select.style.cssText='max-width:100%;padding:6px 10px;background:#303641;color:#fff;border:1px solid #656c76;border-radius:7px';select.disabled=true;
-    const note=document.createElement('span');note.setAttribute('role','status');note.style.cssText='font-size:12px;color:#c4cbd5';note.textContent='Consultando historial…';
-    panel.append(select,note);frame.before(panel);
-    const fit=()=>{frame.style.height='calc(100dvh - '+(58+panel.offsetHeight)+'px)';};fit();if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(panel);
+    panel.className='nexus-route-panel';
+    const label=document.createElement('strong');label.className='nexus-route-label';label.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 9"/><path d="M3 3v6h6M12 7v5l3 2"/></svg>';label.append(document.createTextNode(isAdmin?'Historial de rutas DP070':'Versión de rutas DP070'));panel.append(label);
+    const select=document.createElement('select');select.setAttribute('aria-label','Versión de rutas DP070');select.className='nexus-route-select';select.disabled=true;
+    const note=document.createElement('span');note.setAttribute('role','status');note.className='nexus-route-note';note.textContent='Consultando historial…';
+    panel.append(select,note);frame.before(panel);styleIntegratedRoutes(frame,panel);
+    const topbar=root.querySelector('.topbar');
+    const fit=()=>{if(panel.isConnected)frame.style.height='calc(100dvh - '+((topbar?.offsetHeight||58)+panel.offsetHeight)+'px)';};fit();if(typeof ResizeObserver!=='undefined'){const resize=new ResizeObserver(fit);resize.observe(panel);if(topbar)resize.observe(topbar);}
     try{
       const {data,error}=await client.from('nexus_route_versions').select('lote_id,fecha_actualizacion,registros').order('fecha_actualizacion',{ascending:false});
       if(error)throw error;
@@ -193,7 +233,7 @@
         if(routeRequests || !win.nexusCanSwitchRoutes?.()){
           select.value=prior;note.textContent='Espera a que termine la consulta o el cálculo y vuelve a elegir.';return;
         }
-        select.disabled=true;routeSimulation=true;selectedRouteVersion=next;
+        select.disabled=true;routeSimulation=true;selectedRouteVersion=next;panel.dataset.simulation='true';
         note.textContent='Modo comparación · Cargando SAM de la versión seleccionada…';
         try{
           await win.nexusReloadRoutes();
@@ -207,7 +247,7 @@
     }catch(error){select.disabled=true;note.textContent='Historial no disponible. Continúa con rutas vigentes.';console.warn('Historial de rutas:',error);}
   }
   async function showDocument(){
-    const run=++sequence;currentView='document';selectedRouteVersion='';routeSimulation=false;
+    const run=++sequence;currentView='document';selectedRouteVersion='';routeSimulation=false;root.classList.remove('nexus-integrated');
     root.innerHTML=bar()+'<p class="loading">Abriendo balance…</p>';attachLogout();
     const key=documentKey();const result=await api('document',{document_key:key});if(run!==sequence)return;
     const frame=document.createElement('iframe');frame.className='app-frame';frame.title=result.document.title;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
