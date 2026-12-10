@@ -212,6 +212,10 @@
     const base=HOME.replace(/Engineering-Nexus\/$/,'')+key;
     html=html.replace(/(?:window\.)?supabase\.createClient\s*\(/g,'window.nexusCreateClient(');
     const runtime='<script>window.nexusCanSwitchRoutes=function(){try{return typeof cargarSamsDesdeSupabase==="function" && (typeof cargandoSamsSupabase==="undefined"||!cargandoSamsSupabase) && !document.getElementById("btnBalancear")?.classList.contains("processing")}catch{return false}};window.nexusReloadRoutes=async function(){if(!window.nexusCanSwitchRoutes())throw Error("Consulta en curso");await cargarSamsDesdeSupabase(true,false);if(typeof estado!=="undefined"&&!estado.mapaSams)throw Error("No se pudieron cargar las rutas");};window.nexusCreateClient=function(u,k,o){return parent.NexusAccess.clientFor(u,k,o)};const nexusOriginalFetch=window.fetch.bind(window);window.fetch=function(input,init){const address=typeof input==="string"?input:(input.url||String(input));const u=new URL(address,document.baseURI);return u.origin==="'+PROJECT+'"&&/^\\/(rest|functions)\\/v1\\//.test(u.pathname)?parent.NexusAccess.fetch(input,init):nexusOriginalFetch(input,init)};document.addEventListener("click",function(e){const a=e.target.closest&&e.target.closest("a[href]");if(!a||a.hasAttribute("download")||a.getAttribute("href").startsWith("#"))return;const u=new URL(a.href);if(u.origin==="https://balarcon-tata.github.io")a.target="_top"});<\/script>';
+    if(/\befRecalc\b/.test(html)){
+      const install='<script>document.addEventListener("DOMContentLoaded",()=>('+attachEfficiencyExport.toString()+')({contentDocument:document,contentWindow:window},'+JSON.stringify(key).replace(/</g,'\\u003c')+'));<\/script>';
+      html=html.replace(/<\/body>/i,()=>install+'</body>');
+    }
     return html.replace(/<head([^>]*)>/i,'<head$1><base href="'+esc(base)+'">'+runtime);
   }
   function routeVersionLabel(row) {
@@ -303,14 +307,17 @@
   }
   function attachEfficiencyExport(frame,key){
     const doc=frame.contentDocument, win=frame.contentWindow;
+    if(doc?.getElementById('nexusEfficiencyExport'))return;
     const anchor=doc?.getElementById('efRecalc');
     if(!anchor || !doc.getElementById('efList'))return;
     const button=doc.createElement('button');
     button.type='button';
-    button.className='ef-action';
+    button.id='nexusEfficiencyExport';
+    button.style.cssText='display:inline-flex;align-items:center;align-self:flex-start;margin:8px 0 0;padding:7px 14px;border:1px solid #97152a;border-radius:7px;background:#ad1830;color:#fff;font:600 14px/1.3 system-ui;cursor:pointer';
     button.textContent='Exportar Excel';
     button.title='Descargar las operaciones del filtro actual';
-    anchor.before(button);
+    const header=doc.querySelector('#efPanel .ef-panel-header, .ef-panel-header');
+    if(header)header.append(button);else anchor.before(button);
     button.addEventListener('click',async()=>{
       const rows=[...doc.querySelectorAll('#efList .ef-input')].map(input=>{
         const row=input.closest('.ef-row');
