@@ -301,12 +301,49 @@
       });
     }catch(error){select.disabled=true;note.textContent='Historial no disponible. Continúa con rutas vigentes.';console.warn('Historial de rutas:',error);}
   }
+  function attachEfficiencyExport(frame,key){
+    const doc=frame.contentDocument, win=frame.contentWindow;
+    const anchor=doc?.getElementById('efRecalc');
+    if(!anchor || !doc.getElementById('efList'))return;
+    const button=doc.createElement('button');
+    button.type='button';
+    button.className='ef-action';
+    button.textContent='Exportar Excel';
+    button.title='Descargar las operaciones del filtro actual';
+    anchor.before(button);
+    button.addEventListener('click',async()=>{
+      const rows=[...doc.querySelectorAll('#efList .ef-input')].map(input=>{
+        const row=input.closest('.ef-row');
+        const check=row?.querySelector('.ef-check');
+        return [input.dataset.op || '',input.dataset.etapa || row?.querySelector('.ef-op-key')?.textContent || '',
+          check ? (check.checked?'Activa':'Inactiva') : '', input.value===''?null:Number(input.value)/100];
+      });
+      if(!rows.length){win.alert('No hay operaciones para exportar con el filtro actual.');return;}
+      button.disabled=true;
+      try{
+        if(!win.XLSX)await new Promise((resolve,reject)=>{
+          const script=doc.createElement('script');
+          script.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+          script.onload=resolve;script.onerror=reject;doc.head.append(script);
+        });
+        const xlsx=win.XLSX;
+        const sheet=xlsx.utils.aoa_to_sheet([['Operación','Etapa','Estado','Eficiencia'],...rows]);
+        rows.forEach((_,i)=>{const cell=sheet['D'+(i+2)];if(cell)cell.z='0.0%';});
+        sheet['!cols']=[{wch:50},{wch:24},{wch:14},{wch:16}];
+        sheet['!autofilter']={ref:sheet['!ref']};
+        const book=xlsx.utils.book_new();
+        xlsx.utils.book_append_sheet(book,sheet,'Eficiencias');
+        xlsx.writeFile(book,'Eficiencias_'+key.split('/')[0]+'.xlsx');
+      }catch{win.alert('No se pudo generar el Excel. Intenta nuevamente.');}
+      finally{button.disabled=false;}
+    });
+  }
   async function showDocument(){
     const run=++sequence;currentView='document';selectedRouteVersion='';routeSimulation=false;root.classList.remove('nexus-integrated');
     root.innerHTML=bar()+'<p class="loading">Abriendo balance…</p>';attachLogout();
     const key=documentKey();const result=await api('document',{document_key:key});if(run!==sequence)return;
     const frame=document.createElement('iframe');frame.className='app-frame';frame.title=result.document.title;frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
-    frame.addEventListener('load',()=>attachRouteSelector(frame,key),{once:true});
+    frame.addEventListener('load',()=>{attachEfficiencyExport(frame,key);attachRouteSelector(frame,key);},{once:true});
     frame.srcdoc=prepareDocument(result.html,key);
     root.querySelector('.loading').replaceWith(frame);
     document.title=result.document.title;
